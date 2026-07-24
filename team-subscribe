@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -lt 2 ]]; then
+  echo "Usage: $0 ORG TEAM_SLUG [permission]"
+  echo "permission: any (default) | admin | push"
+  exit 1
+fi
+
+ORG=$1
+TEAM=$2
+PERM=${3:-any}
+
+case "$PERM" in
+  admin) JQ='.[] | select(.permissions.admin==true) | .full_name' ;;
+  push)  JQ='.[] | select(.permissions.push==true) | .full_name' ;;
+  any)   JQ='.[].full_name' ;;
+  *) echo "Invalid permission: $PERM"; exit 1 ;;
+esac
+
+# requires `gh auth login`
+gh api "orgs/${ORG}/teams/${TEAM}/repos" --paginate --jq "$JQ" \
+  | while read -r repo; do
+      echo "/github subscribe ${repo} pulls"
+    done
+
